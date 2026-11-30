@@ -118,28 +118,6 @@ a.link-line:focus-visible::after {
   transform-origin: left;
 }
 
-/* Scroll cue: a hairline with a short segment drifting down. No words. */
-.scroll-cue {
-  position: relative;
-  width: 1px;
-  height: 3.5rem;
-  overflow: hidden;
-  background: var(--color-line);
-}
-.scroll-cue::after {
-  content: "";
-  position: absolute;
-  inset-inline: 0;
-  top: 0;
-  height: 40%;
-  background: var(--color-text);
-  animation: scroll-cue 2.4s var(--ease-out-soft) infinite;
-}
-@keyframes scroll-cue {
-  0% { transform: translateY(-100%); }
-  70%, 100% { transform: translateY(260%); }
-}
-
 /* ------------------------------------------------------------------
    Hero reveal
    Hidden before hydration only when motion is allowed, so reduced-motion

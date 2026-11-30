@@ -213,20 +213,17 @@ export default function Hero() {
           </h1>
         </div>
 
-        {/* Mobile: role + clock stacked left, cue right. Desktop: three columns. */}
+        {/* Mobile: role + clock stacked. Desktop: role left, clock right. */}
         <div
           ref={bottomRow}
-          className="shell grid grid-cols-[1fr_auto] items-end gap-6 pb-6 md:grid-cols-[1fr_1fr_auto] md:pb-8"
+          className="shell flex flex-col gap-4 pb-6 md:flex-row md:items-end md:justify-between md:pb-8"
         >
-          <div className="flex flex-col gap-4 md:contents">
-            <p data-reveal className="text-[0.9375rem] leading-snug text-muted">
-              {site.role}
-            </p>
-            <div data-reveal>
-              <Clock />
-            </div>
+          <p data-reveal className="text-[0.9375rem] leading-snug text-muted">
+            {site.role}
+          </p>
+          <div data-reveal>
+            <Clock />
           </div>
-          <div data-reveal aria-hidden="true" className="scroll-cue" />
         </div>
       </section>
 
