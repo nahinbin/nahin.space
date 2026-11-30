@@ -19,7 +19,7 @@ export const site = {
     after: "and look good.",
   },
 
-  email: "hello@example.com", // PLACEHOLDER
+  email: "code@nahin.space", // PLACEHOLDER
 
   // Icon-only links in Contact. `icon` picks the drawn SVG.
   socials: [
