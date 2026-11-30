@@ -3,25 +3,25 @@
 import { useEffect, useMemo, useRef } from "react";
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import * as THREE from "three";
-import { TRACK_POINTS, TRACK_WIDTH } from "@/lib/track";
 
 /* ------------------------------------------------------------------
-   Tunables
+   Long-exposure light trails.
+   Thin streaks of light flow along gently curving lanes through depth,
+   like a night race shot on a slow shutter. Mostly off-white, a few in the
+   accent red, plus one faint red hairline as the "racing line".
+   Every lane is baked into ONE ribbon mesh; motion is pure shader time,
+   so the CPU does almost nothing per frame.
 ------------------------------------------------------------------- */
-const COLOR_LINE = "#C8213B"; // accent
-const COLOR_GLOW = "#6B1528"; // burgundy, additive, very low strength
-const COLOR_PARTICLE = "#EAE6DF"; // text off-white
 
-const DRAW_DELAY = 0.2; // s, lets the canvas fade start first
-const DRAW_DURATION = 2.5; // s
-const TUBE_SEGMENTS = 900;
-const LINE_RADIAL = 6;
-const GLOW_RADIAL = 8;
-const SAMPLES = 2048; // pre-sampled curve points for particle motion
-const TILT_X = -0.72; // tip the circuit back like a map on a table
-const IDLE_SPIN = 0.035; // rad/s around the track's own normal
-const PARALLAX = { x: 0.12, y: 0.2 }; // max cursor tilt (rad)
-const PARALLAX_DAMP = 2.2; // higher = follows faster
+const COLOR_LIGHT = new THREE.Color("#EAE6DF");
+const COLOR_RED = new THREE.Color("#C8213B");
+const COLOR_MUTED = new THREE.Color("#8B8D98");
+
+const REVEAL_DELAY = 0.2; // s, lets the canvas fade start first
+const REVEAL_DURATION = 2.5; // s, lanes sweep in left → right
+const PARALLAX = { x: 0.07, y: 0.12 }; // max cursor tilt (rad)
+const PARALLAX_DAMP = 2; // higher = follows faster
+const REDUCED_TIME = 9.5; // frozen moment shown for reduced motion
 
 type Props = {
   active: boolean; // false when the hero is offscreen → no frames rendered
@@ -49,12 +49,12 @@ export default function HeroScene({ active, reduced, mobile, onReady }: Props) {
       flat // no tone mapping: colors stay exactly on-token
       dpr={mobile ? 1 : [1, 1.5]}
       frameloop={reduced ? "demand" : active ? "always" : "never"}
-      camera={{ fov: 30, position: [0, 0, 10], near: 0.1, far: 50 }}
+      camera={{ fov: 30, position: [0, 0, 10], near: 0.1, far: 60 }}
       gl={{ antialias: true, alpha: true, powerPreference: "high-performance" }}
       onCreated={onReady}
       style={{ pointerEvents: "none" }}
     >
-      <Track reduced={reduced} mobile={mobile} />
+      <Trails reduced={reduced} mobile={mobile} />
     </Canvas>
   );
 }
@@ -62,48 +62,24 @@ export default function HeroScene({ active, reduced, mobile, onReady }: Props) {
 /* ------------------------------------------------------------------
    Scene
 ------------------------------------------------------------------- */
-function Track({ reduced, mobile }: { reduced: boolean; mobile: boolean }) {
+function Trails({ reduced, mobile }: { reduced: boolean; mobile: boolean }) {
   const viewport = useThree((s) => s.viewport);
   const outer = useRef<THREE.Group>(null);
-  const spin = useRef<THREE.Group>(null);
-  const head = useRef<THREE.Mesh>(null);
-  // All per-frame mutation goes through refs to the rendered objects.
-  const lineMesh = useRef<THREE.Mesh>(null);
-  const glowMesh = useRef<THREE.Mesh>(null);
-  const pointsRef = useRef<THREE.Points<THREE.BufferGeometry, THREE.ShaderMaterial>>(null);
-  const clock = useRef({ elapsed: 0, done: reduced });
+  const mesh = useRef<THREE.Mesh<THREE.BufferGeometry, THREE.ShaderMaterial>>(null);
+  const clock = useRef({ elapsed: 0 });
 
-  const particleCount = reduced ? 0 : mobile ? 48 : 140;
-
-  const { curve, line, glow, samples } = useMemo(() => {
-    const curve = new THREE.CatmullRomCurve3(
-      TRACK_POINTS.map((p) => new THREE.Vector3(...p)),
-      true,
-      "centripetal",
-    );
-    const line = new THREE.TubeGeometry(curve, TUBE_SEGMENTS, 0.008, LINE_RADIAL, true);
-    const glow = new THREE.TubeGeometry(curve, TUBE_SEGMENTS, 0.075, GLOW_RADIAL, true);
-    if (!reduced) {
-      line.setDrawRange(0, 0);
-      glow.setDrawRange(0, 0);
-    }
-    const samples = new Float32Array(SAMPLES * 3);
-    curve.getSpacedPoints(SAMPLES).slice(0, SAMPLES).forEach((p, i) => p.toArray(samples, i * 3));
-    return { curve, line, glow, samples };
-  }, [reduced]);
-
-  const glowMaterial = useMemo(() => createGlowMaterial(), []);
-  const particles = useMemo(() => createParticles(particleCount), [particleCount]);
+  const geometry = useMemo(
+    () => buildLanes(mobile ? 30 : 64, mobile ? 110 : 160),
+    [mobile],
+  );
+  const material = useMemo(() => createTrailMaterial(reduced), [reduced]);
 
   useEffect(
     () => () => {
-      line.dispose();
-      glow.dispose();
-      glowMaterial.dispose();
-      particles.geometry.dispose();
-      particles.material.dispose();
+      geometry.dispose();
+      material.dispose();
     },
-    [line, glow, glowMaterial, particles],
+    [geometry, material],
   );
 
   useFrame((state, rawDelta) => {
@@ -112,128 +88,43 @@ function Track({ reduced, mobile }: { reduced: boolean; mobile: boolean }) {
     const c = clock.current;
     c.elapsed += dt;
 
-    // 1. Draw-in: ease-out cubic over DRAW_DURATION.
-    const x = THREE.MathUtils.clamp((c.elapsed - DRAW_DELAY) / DRAW_DURATION, 0, 1);
-    const progress = 1 - Math.pow(1 - x, 3);
-    if (!c.done) {
-      const seg = Math.floor(progress * TUBE_SEGMENTS);
-      lineMesh.current?.geometry.setDrawRange(0, seg * LINE_RADIAL * 6);
-      glowMesh.current?.geometry.setDrawRange(0, seg * GLOW_RADIAL * 6);
-      if (head.current) {
-        curve.getPointAt(Math.min(progress, 0.9999), head.current.position);
-        (head.current.material as THREE.MeshBasicMaterial).opacity = 1 - Math.pow(x, 6);
-        head.current.visible = x < 1;
-      }
-      if (x >= 1) c.done = true;
+    const m = mesh.current?.material;
+    if (m) {
+      m.uniforms.uTime.value = c.elapsed;
+      const x = THREE.MathUtils.clamp((c.elapsed - REVEAL_DELAY) / REVEAL_DURATION, 0, 1);
+      m.uniforms.uReveal.value = 1 - Math.pow(1 - x, 3); // ease-out cubic
     }
 
-    // 2. Idle spin + lerped cursor parallax (or a slow sway on touch).
-    if (spin.current) spin.current.rotation.z += dt * IDLE_SPIN;
+    // Lerped cursor parallax (desktop) or a slow breathing sway (touch).
     if (outer.current) {
       const k = 1 - Math.exp(-dt * PARALLAX_DAMP);
       const t = state.clock.elapsedTime;
-      const tx = mobile ? Math.sin(t * 0.3) * 0.05 : pointer.y * PARALLAX.x;
-      const ty = mobile ? Math.sin(t * 0.22) * 0.08 : pointer.x * PARALLAX.y;
+      const tx = mobile ? Math.sin(t * 0.25) * 0.04 : pointer.y * PARALLAX.x;
+      const ty = mobile ? Math.sin(t * 0.18) * 0.06 : pointer.x * PARALLAX.y;
       outer.current.rotation.x += (tx - outer.current.rotation.x) * k;
       outer.current.rotation.y += (ty - outer.current.rotation.y) * k;
     }
-
-    // 3. Particles travel the loop; fade in as the draw completes.
-    const pts = pointsRef.current;
-    if (pts) {
-      const { geometry, material } = pts;
-      const { offsets, speeds } = particles;
-      const pos = geometry.attributes.position.array as Float32Array;
-      for (let i = 0; i < particleCount; i++) {
-        const u = (((offsets[i] + c.elapsed * speeds[i]) % 1) + 1) % 1;
-        const f = u * SAMPLES;
-        const i0 = Math.floor(f) % SAMPLES;
-        const i1 = (i0 + 1) % SAMPLES;
-        const w = f - Math.floor(f);
-        for (let a = 0; a < 3; a++) {
-          pos[i * 3 + a] = samples[i0 * 3 + a] * (1 - w) + samples[i1 * 3 + a] * w;
-        }
-      }
-      geometry.attributes.position.needsUpdate = true;
-      material.uniforms.uOpacity.value = THREE.MathUtils.smoothstep(progress, 0.65, 1);
-      material.uniforms.uPixelRatio.value = state.viewport.dpr;
-    }
   });
 
-  // Framing: desktop sits upper-right behind the name; mobile fills the top half.
-  // Footprint padded ~10% because the idle spin swings the corners outward.
-  const footprint = TRACK_WIDTH * 1.1;
-  const scale = mobile
-    ? (viewport.width * 0.96) / footprint
-    : Math.min((viewport.width * 0.56) / footprint, (viewport.height * 0.9) / 4);
+  // Framing: lanes run edge to edge. Desktop band sits in the upper-middle;
+  // on phones it's rotated steeper and lifted into the top half.
+  const scale = mobile ? viewport.width / 7.5 : viewport.width / 13;
   const position: [number, number, number] = mobile
-    ? [0, viewport.height * 0.2, 0]
-    : [viewport.width * 0.13, viewport.height * 0.12, 0];
+    ? [0, viewport.height * 0.21, 0]
+    : [0, viewport.height * 0.1, 0];
 
   return (
-    <group ref={outer} position={position} scale={scale}>
-      <group rotation-x={TILT_X}>
-        <group ref={spin}>
-          <mesh ref={glowMesh} geometry={glow} material={glowMaterial} renderOrder={0} />
-          <mesh ref={lineMesh} geometry={line} renderOrder={1}>
-            <meshBasicMaterial color={COLOR_LINE} />
-          </mesh>
-          {!reduced && (
-            <mesh ref={head} renderOrder={2}>
-              <sphereGeometry args={[0.028, 12, 12]} />
-              <meshBasicMaterial color={COLOR_PARTICLE} transparent depthWrite={false} />
-            </mesh>
-          )}
-          {particleCount > 0 && (
-            <points ref={pointsRef} geometry={particles.geometry} material={particles.material} renderOrder={3} />
-          )}
-        </group>
-      </group>
+    <group ref={outer} position={position} scale={scale} rotation-z={mobile ? 0.32 : 0.1}>
+      <mesh ref={mesh} geometry={geometry} material={material} frustumCulled={false} />
     </group>
   );
 }
 
 /* ------------------------------------------------------------------
-   Materials
+   Geometry: one ribbon strip per lane, all merged
 ------------------------------------------------------------------- */
 
-// Soft glow: brightest where the tube faces the camera, fading to nothing at
-// its silhouette, so the wide tube reads as a haze rather than a hard band.
-function createGlowMaterial() {
-  return new THREE.ShaderMaterial({
-    transparent: true,
-    depthWrite: false,
-    blending: THREE.AdditiveBlending,
-    uniforms: {
-      uColor: { value: new THREE.Color(COLOR_GLOW) },
-      uStrength: { value: 0.55 },
-    },
-    vertexShader: /* glsl */ `
-      varying vec3 vNormal;
-      varying vec3 vView;
-      void main() {
-        vec4 mv = modelViewMatrix * vec4(position, 1.0);
-        vNormal = normalize(normalMatrix * normal);
-        vView = normalize(-mv.xyz);
-        gl_Position = projectionMatrix * mv;
-      }
-    `,
-    fragmentShader: /* glsl */ `
-      uniform vec3 uColor;
-      uniform float uStrength;
-      varying vec3 vNormal;
-      varying vec3 vView;
-      void main() {
-        float facing = abs(dot(normalize(vNormal), normalize(vView)));
-        float a = pow(facing, 3.0) * uStrength;
-        gl_FragColor = vec4(uColor * a, a);
-        #include <colorspace_fragment>
-      }
-    `,
-  });
-}
-
-// Deterministic PRNG so particle layout is stable and render stays pure.
+// Deterministic PRNG so the layout is stable across reloads.
 function mulberry32(seed: number) {
   return () => {
     seed |= 0;
@@ -244,62 +135,146 @@ function mulberry32(seed: number) {
   };
 }
 
-function createParticles(count: number) {
-  const rand = mulberry32(7);
-  const geometry = new THREE.BufferGeometry();
-  const positions = new Float32Array(Math.max(count, 1) * 3);
-  const sizes = new Float32Array(Math.max(count, 1));
-  const alphas = new Float32Array(Math.max(count, 1));
-  const offsets = new Float32Array(Math.max(count, 1));
-  const speeds = new Float32Array(Math.max(count, 1));
+function buildLanes(laneCount: number, segments: number) {
+  const rand = mulberry32(11);
+  const verts = laneCount * (segments + 1) * 2;
 
-  for (let i = 0; i < count; i++) {
-    offsets[i] = rand();
-    speeds[i] = 0.012 + rand() * 0.03; // loops per second
-    sizes[i] = 0.6 + rand() * 0.8;
-    alphas[i] = 0.3 + rand() * 0.7;
+  const position = new Float32Array(verts * 3);
+  const along = new Float32Array(verts); // 0..1 along the lane
+  const side = new Float32Array(verts); // -1 | 1 across the ribbon
+  const lane = new Float32Array(verts * 4); // offset, speed, tail, intensity
+  const color = new Float32Array(verts * 3);
+  const base = new Float32Array(verts); // always-on hairline strength
+  const index: number[] = [];
+
+  const p = new THREE.Vector3();
+  const tangent = new THREE.Vector3();
+  const widthDir = new THREE.Vector3();
+  const view = new THREE.Vector3(0, 0, 1);
+
+  let v = 0;
+  for (let l = 0; l < laneCount; l++) {
+    // Cross-band position, biased toward the centre so the band has a core.
+    const u = rand() + rand() - 1;
+    const isHero = l === 0; // the single persistent red hairline
+    const r = rand();
+    const kind = isHero ? "red" : r < 0.14 ? "red" : r < 0.22 ? "muted" : "light";
+
+    // Sweeping S-curve through depth; lanes fan out mid-curve.
+    const curve = new THREE.CubicBezierCurve3(
+      new THREE.Vector3(-8.5, -1.5 + u * 0.22, -7 + u * 0.8),
+      new THREE.Vector3(-2.6, 1.3 + u * 0.7, -2.5 + u * 0.4),
+      new THREE.Vector3(1.8, -0.9 + u * 0.85, 0.6),
+      new THREE.Vector3(8.5, 0.8 + u * 0.35, 2.2 - u * 0.5),
+    );
+
+    const width = isHero ? 0.009 : 0.006 + rand() * 0.012;
+    const offset = rand();
+    const speed = 0.035 + rand() * 0.06; // laps per second: slow, calm
+    const tail = 0.12 + rand() * 0.35;
+    const intensity =
+      kind === "red" ? 0.75 + rand() * 0.25 : kind === "muted" ? 0.35 : 0.25 + rand() * 0.5;
+    const hairline = isHero ? 0.4 : rand() < 0.25 ? 0.035 : 0;
+    const c = kind === "red" ? COLOR_RED : kind === "muted" ? COLOR_MUTED : COLOR_LIGHT;
+
+    const start = v;
+    for (let s = 0; s <= segments; s++) {
+      const t = s / segments;
+      curve.getPoint(t, p);
+      curve.getTangent(t, tangent);
+      widthDir.crossVectors(tangent, view).normalize().multiplyScalar(width);
+
+      for (const sd of [-1, 1]) {
+        position[v * 3] = p.x + widthDir.x * sd;
+        position[v * 3 + 1] = p.y + widthDir.y * sd;
+        position[v * 3 + 2] = p.z + widthDir.z * sd;
+        along[v] = t;
+        side[v] = sd;
+        lane.set([offset, speed, tail, intensity], v * 4);
+        color.set([c.r, c.g, c.b], v * 3);
+        base[v] = hairline;
+        v++;
+      }
+    }
+    for (let s = 0; s < segments; s++) {
+      const a = start + s * 2;
+      index.push(a, a + 1, a + 2, a + 1, a + 3, a + 2);
+    }
   }
 
-  geometry.setAttribute("position", new THREE.BufferAttribute(positions, 3));
-  geometry.setAttribute("aSize", new THREE.BufferAttribute(sizes, 1));
-  geometry.setAttribute("aAlpha", new THREE.BufferAttribute(alphas, 1));
-  geometry.setDrawRange(0, count);
+  const g = new THREE.BufferGeometry();
+  g.setAttribute("position", new THREE.BufferAttribute(position, 3));
+  g.setAttribute("aAlong", new THREE.BufferAttribute(along, 1));
+  g.setAttribute("aSide", new THREE.BufferAttribute(side, 1));
+  g.setAttribute("aLane", new THREE.BufferAttribute(lane, 4));
+  g.setAttribute("aColor", new THREE.BufferAttribute(color, 3));
+  g.setAttribute("aBase", new THREE.BufferAttribute(base, 1));
+  g.setIndex(index);
+  return g;
+}
 
-  const material = new THREE.ShaderMaterial({
+/* ------------------------------------------------------------------
+   Material
+------------------------------------------------------------------- */
+function createTrailMaterial(reduced: boolean) {
+  return new THREE.ShaderMaterial({
     transparent: true,
     depthWrite: false,
+    depthTest: false,
+    blending: THREE.AdditiveBlending,
     uniforms: {
-      uColor: { value: new THREE.Color(COLOR_PARTICLE) },
-      uOpacity: { value: 0 },
-      uSize: { value: 24 },
-      uPixelRatio: { value: 1 },
+      uTime: { value: reduced ? REDUCED_TIME : 0 },
+      uReveal: { value: reduced ? 1 : 0 },
     },
     vertexShader: /* glsl */ `
-      uniform float uSize;
-      uniform float uPixelRatio;
-      attribute float aSize;
-      attribute float aAlpha;
-      varying float vAlpha;
+      attribute float aAlong;
+      attribute float aSide;
+      attribute vec4 aLane;
+      attribute vec3 aColor;
+      attribute float aBase;
+      varying float vAlong;
+      varying float vSide;
+      varying vec4 vLane;
+      varying vec3 vColor;
+      varying float vBase;
       void main() {
-        vec4 mv = modelViewMatrix * vec4(position, 1.0);
-        gl_Position = projectionMatrix * mv;
-        gl_PointSize = uSize * aSize * uPixelRatio / -mv.z;
-        vAlpha = aAlpha;
+        vAlong = aAlong;
+        vSide = aSide;
+        vLane = aLane;
+        vColor = aColor;
+        vBase = aBase;
+        gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
       }
     `,
     fragmentShader: /* glsl */ `
-      uniform vec3 uColor;
-      uniform float uOpacity;
-      varying float vAlpha;
+      uniform float uTime;
+      uniform float uReveal;
+      varying float vAlong;
+      varying float vSide;
+      varying vec4 vLane;
+      varying vec3 vColor;
+      varying float vBase;
+
       void main() {
-        float d = length(gl_PointCoord - 0.5);
-        float a = smoothstep(0.5, 0.1, d) * vAlpha * uOpacity;
-        if (a < 0.01) discard;
-        gl_FragColor = vec4(uColor, a);
+        float offset = vLane.x;
+        float speed = vLane.y;
+        float tail = vLane.z;
+        float intensity = vLane.w;
+
+        // Head runs past 1.0 by one tail length so streaks fully exit.
+        float head = fract(offset + uTime * speed) * (1.0 + tail);
+        float d = head - vAlong;
+        float streak = step(0.0, d) * pow(clamp(1.0 - d / tail, 0.0, 1.0), 1.8);
+        float tip = exp(-d * d * 4000.0) * step(0.0, d) * 0.6;
+
+        float edge = 1.0 - vSide * vSide * 0.85; // soft across the ribbon
+        float ends = smoothstep(0.0, 0.12, vAlong) * smoothstep(1.0, 0.85, vAlong);
+        float reveal = smoothstep(vAlong - 0.08, vAlong, uReveal * 1.08);
+
+        float a = ((streak + tip) * intensity + vBase) * edge * ends * reveal;
+        gl_FragColor = vec4(vColor * a, a);
         #include <colorspace_fragment>
       }
     `,
   });
-
-  return { geometry, material, offsets, speeds };
 }

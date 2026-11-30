@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 900" width="1200" height="900">
+  <rect width="1200" height="900" fill="#11131A"/>
+  <g stroke="#EAE6DF" stroke-opacity="0.05"><path d="M100 0V900"/><path d="M200 0V900"/><path d="M300 0V900"/><path d="M400 0V900"/><path d="M500 0V900"/><path d="M600 0V900"/><path d="M700 0V900"/><path d="M800 0V900"/><path d="M900 0V900"/><path d="M1000 0V900"/><path d="M1100 0V900"/><path d="M0 100H1200"/><path d="M0 200H1200"/><path d="M0 300H1200"/><path d="M0 400H1200"/><path d="M0 500H1200"/><path d="M0 600H1200"/><path d="M0 700H1200"/><path d="M0 800H1200"/></g>
+  <path d="M-40 760 C 340 600, 460 380, 760 520 S 1080 220, 1260 260" fill="none" stroke="#EAE6DF" stroke-opacity="0.35" stroke-width="2"/>
+  <path d="M-40 760 C 340 600, 460 380, 760 520 S 1080 220, 1260 260" fill="none" stroke="#C8213B" stroke-width="2" stroke-dasharray="140 1400" stroke-dashoffset="-740"/>
+  <text x="64" y="104" fill="#8B8D98" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="26" letter-spacing="3">PLACEHOLDER IMAGE</text>
+  <text x="64" y="836" fill="#EAE6DF" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="120" letter-spacing="-2">04</text>
+  <text x="1136" y="836" text-anchor="end" fill="#8B8D98" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="26" letter-spacing="3">REPLACE IN /public/projects</text>
+</svg>

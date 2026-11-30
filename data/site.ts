@@ -1,4 +1,5 @@
 // Site-wide copy and links. Edit freely; components read from here.
+// Everything marked PLACEHOLDER is stand-in content: replace it with yours.
 
 export const site = {
   // Rendered as: {first} <em>{middle}</em> {last}
@@ -17,6 +18,17 @@ export const site = {
     accent: "work",
     after: "and look good.",
   },
+
+  email: "hello@example.com", // PLACEHOLDER
+
+  // Icon-only links in Contact. `icon` picks the drawn SVG.
+  socials: [
+    { label: "GitHub", href: "https://github.com/nahinbin", icon: "github" }, // PLACEHOLDER: confirm handle
+    { label: "LinkedIn", href: "#", icon: "linkedin" }, // PLACEHOLDER
+    { label: "X", href: "#", icon: "x" }, // PLACEHOLDER (or remove)
+  ],
 } as const;
 
 export const fullName = `${site.name.first} ${site.name.middle} ${site.name.last}`;
+
+export type SocialIcon = (typeof site.socials)[number]["icon"];

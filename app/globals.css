@@ -12,7 +12,7 @@
   --color-text: #eae6df;
   --color-muted: #8b8d98;
   --color-accent: #c8213b;
-  --color-depth: #2a0b14; /* burgundy: reserved for the 3D line's glow */
+  --color-depth: #2a0b14; /* burgundy: reserved, deep accent tone */
   --color-line: rgb(234 230 223 / 0.08); /* hairline dividers */
 
   --font-sans: var(--font-geist), ui-sans-serif, system-ui, sans-serif;
@@ -133,9 +133,45 @@ a.link-line:focus-visible::after {
 /* SplitText word masks on the name: room for the italic overhang and
    descenders so nothing is clipped at rest, cancelled by negative margins.
    Word masks are inline-block, so vertical margins don't collapse. */
-.hero-word-mask {
+.hero-word-mask,
+.reveal-word-mask {
   padding: 0.12em 0.12em 0.2em 0;
   margin: -0.12em -0.12em -0.2em 0;
+}
+
+/* ------------------------------------------------------------------
+   Work list
+------------------------------------------------------------------- */
+
+/* Phone: index | name | arrow, then stack and year tucked under.
+   Desktop: one line, index | name | stack | year | arrow. */
+.row-grid {
+  display: grid;
+  grid-template-columns: 2.25rem minmax(0, 1fr) auto;
+  grid-template-areas:
+    "idx name arrow"
+    ".   stack year";
+  column-gap: 1rem;
+  row-gap: 0.75rem;
+  align-items: baseline;
+}
+@media (min-width: 768px) {
+  .row-grid {
+    grid-template-columns: 4rem minmax(0, 1fr) minmax(0, 15rem) 3.5rem 1.5rem;
+    grid-template-areas: "idx name stack year arrow";
+    column-gap: 2rem;
+  }
+}
+
+.project-row {
+  transition: opacity 0.6s var(--ease-out-soft);
+}
+/* Hovering one row quietly dims the rest (mouse devices only). */
+@media (hover: hover) and (pointer: fine) {
+  .project-list:has(.project-row:hover) .project-row:not(:hover),
+  .project-list:has(.project-row:focus-visible) .project-row:not(:focus-within) {
+    opacity: 0.28;
+  }
 }
 
 /* ------------------------------------------------------------------

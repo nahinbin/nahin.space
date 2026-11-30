@@ -165,7 +165,7 @@ export default function Hero() {
   const { before, accent, after } = site.statement;
 
   return (
-    <div ref={wrapper} id="top" className="relative">
+    <div ref={wrapper} id="top" className="relative overflow-clip">
       {/* Pinned 3D layer, shared by both beats. */}
       <div
         aria-hidden="true"
