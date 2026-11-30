@@ -1,35 +1,27 @@
+import Link from "next/link";
 import { fullName } from "@/data/site";
 import Logo from "./Logo";
 
-const links = [
-  { href: "#work", label: "Work" },
-  { href: "#contact", label: "Contact" },
-];
+/** Top bar: just the mark, centred. On the home page it returns to the top;
+ *  elsewhere (e.g. /work) it links home. */
+export default function Nav({ href = "#top" }: { href?: string }) {
+  const className =
+    "-m-2 block p-2 text-text transition-opacity duration-500 hover:opacity-70";
+  const label = `${fullName}, home`;
 
-/** Top bar: logo left, two quiet links right. */
-export default function Nav() {
   return (
-    <header className="shell relative z-10 flex items-center justify-between pt-6 md:pt-8">
-      <a
-        href="#top"
-        aria-label={`${fullName}, home`}
-        className="-m-2 p-2 text-text transition-opacity duration-500 hover:opacity-70"
-        data-reveal
-      >
-        <Logo className="size-8" />
-      </a>
-
-      <nav aria-label="Primary" data-reveal>
-        <ul className="label flex gap-7 md:gap-10">
-          {links.map((l) => (
-            <li key={l.href}>
-              <a href={l.href} className="link-line text-text">
-                {l.label}
-              </a>
-            </li>
-          ))}
-        </ul>
-      </nav>
+    <header className="shell relative z-10 flex justify-center pt-6 md:pt-8">
+      <div data-reveal>
+        {href.startsWith("/") ? (
+          <Link href={href} aria-label={label} className={className}>
+            <Logo className="h-6 md:h-7" preload />
+          </Link>
+        ) : (
+          <a href={href} aria-label={label} className={className}>
+            <Logo className="h-6 md:h-7" preload />
+          </a>
+        )}
+      </div>
     </header>
   );
 }

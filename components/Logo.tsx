@@ -1,22 +1,29 @@
-// DEMO LOGO: placeholder until the real mark arrives. Swap the <svg> for yours.
-// A single-stroke "N" drawn like a racing line, with an accent dot at the finish.
+import Image from "next/image";
 
-export default function Logo({ className = "" }: { className?: string }) {
+// Test logo: /public/logo.png is generated from /public/logo.jpg (cropped to
+// the letters, black made transparent, tinted to the text colour #EAE6DF).
+// To try another logo, replace logo.png (transparent PNG/SVG works best).
+// Decorative here: the surrounding link carries the accessible name.
+
+const WIDTH = 338;
+const HEIGHT = 160;
+
+export default function Logo({
+  className = "",
+  preload = false,
+}: {
+  className?: string;
+  preload?: boolean;
+}) {
   return (
-    <svg
-      viewBox="0 0 32 32"
-      fill="none"
-      aria-hidden="true"
-      className={className}
-    >
-      <path
-        d="M7 25V8.5c0-.9 1.1-1.4 1.8-.7l14.4 16.4c.7.7 1.8.2 1.8-.7V7"
-        stroke="currentColor"
-        strokeWidth="1.6"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      />
-      <circle cx="25" cy="7" r="1.6" fill="var(--color-accent)" />
-    </svg>
+    <Image
+      src="/logo.png"
+      alt=""
+      width={WIDTH}
+      height={HEIGHT}
+      preload={preload}
+      className={`w-auto select-none ${className}`}
+      draggable={false}
+    />
   );
 }

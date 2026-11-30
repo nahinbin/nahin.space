@@ -3,10 +3,10 @@
 import { useEffect, useRef, useState } from "react";
 import { gsap } from "@/lib/gsap";
 import { REDUCED_MOTION_QUERY } from "@/lib/motion";
-import { revealHeading } from "@/lib/reveal";
+import { scrubWords } from "@/lib/reveal";
 import { useMediaQuery } from "@/lib/useMediaQuery";
-import { fullName, site } from "@/data/site";
-import { Check, Copy, socialIcons } from "./Icons";
+import { site } from "@/data/site";
+import { Check, Copy } from "./Icons";
 
 const MAGNET_RADIUS = 120; // px beyond the email's edges where the pull starts
 const MAGNET_STRENGTH = { x: 0.12, y: 0.28 };
@@ -84,7 +84,7 @@ export default function Contact() {
   useEffect(() => {
     if (reduced !== false || !heading.current) return;
     const ctx = gsap.context(() => {
-      revealHeading(heading.current!);
+      scrubWords(heading.current!, { start: "top 90%", end: "top 55%", scrub: 1.2 });
       gsap.from("[data-contact-reveal]", {
         autoAlpha: 0,
         y: 20,
@@ -102,9 +102,9 @@ export default function Contact() {
       ref={section}
       id="contact"
       aria-labelledby="contact-title"
-      className="relative flex min-h-svh flex-col"
+      className="relative"
     >
-      <div className="shell flex flex-1 flex-col justify-center gap-12 py-28 md:gap-16 md:py-40">
+      <div className="shell flex flex-col gap-12 py-28 md:gap-16 md:py-44">
         <h2
           ref={heading}
           id="contact-title"
@@ -121,7 +121,7 @@ export default function Contact() {
             aria-label={`Copy email address ${site.email}`}
             className="group flex max-w-full items-center gap-4 text-left md:gap-6"
           >
-            <span className="relative min-w-0 text-[clamp(1.6rem,6.4vw,4.75rem)] leading-[1.1] tracking-[-0.03em] [overflow-wrap:anywhere]">
+            <span className="relative min-w-0 text-[clamp(1.6rem,9vw,4.75rem)] leading-[1.1] tracking-[-0.03em] [overflow-wrap:anywhere]">
               {site.email}
               {/* Hairline that draws in on hover, in accent */}
               <span
@@ -131,7 +131,11 @@ export default function Contact() {
             </span>
             <span
               aria-hidden="true"
-              className="grid size-11 shrink-0 place-items-center rounded-full border border-line text-muted transition-colors duration-500 group-hover:border-accent/60 group-hover:text-text"
+              className={`grid size-11 shrink-0 pointer-coarse:hidden place-items-center rounded-full border border-line text-muted transition-[opacity,scale,color,border-color] duration-500 ease-out-soft group-hover:border-accent/60 group-hover:text-text ${
+                copied
+                  ? "scale-100 opacity-100"
+                  : "scale-90 opacity-0 group-hover:scale-100 group-hover:opacity-100 group-focus-visible:scale-100 group-focus-visible:opacity-100"
+              }`}
             >
               {copied ? <Check className="size-5 text-accent" /> : <Copy className="size-5" />}
             </span>
@@ -151,33 +155,8 @@ export default function Contact() {
             )}
           </p>
         </div>
-
-        <ul data-contact-reveal className="-ml-3 flex gap-1" aria-label="Elsewhere">
-          {site.socials.map((s) => {
-            const Icon = socialIcons[s.icon];
-            return (
-              <li key={s.label}>
-                <a
-                  href={s.href}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  aria-label={s.label}
-                  className="grid size-11 place-items-center text-muted transition-colors duration-500 hover:text-accent"
-                >
-                  <Icon className="size-5" />
-                </a>
-              </li>
-            );
-          })}
-        </ul>
       </div>
 
-      <footer className="shell">
-        <div className="label flex items-center justify-between gap-6 border-t border-line py-6 text-muted">
-          <span>© 2026 {fullName}</span>
-          <span>{site.location.label}</span>
-        </div>
-      </footer>
     </section>
   );
 }

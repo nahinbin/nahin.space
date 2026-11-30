@@ -2,12 +2,14 @@
 
 import dynamic from "next/dynamic";
 import { useEffect, useRef, useState } from "react";
-import { gsap, ScrollTrigger, SplitText } from "@/lib/gsap";
+import { gsap, ScrollTrigger } from "@/lib/gsap";
 import { REDUCED_MOTION_QUERY } from "@/lib/motion";
+import { scrubWords } from "@/lib/reveal";
 import { useMediaQuery } from "@/lib/useMediaQuery";
 import { site } from "@/data/site";
 import Nav from "./Nav";
 import Clock from "./Clock";
+import NameGlyphs from "./NameGlyphs";
 
 // WebGL is client-only and not needed for first paint.
 const HeroScene = dynamic(() => import("./HeroScene"), { ssr: false });
@@ -15,15 +17,16 @@ const HeroScene = dynamic(() => import("./HeroScene"), { ssr: false });
 /**
  * Two beats sharing one pinned canvas:
  *   1. Name screen: "Nahin Bin Monir" rises in on load, then drifts up and
- *      fades as you scroll.
- *   2. Statement: the headline sharpens in word by word with scroll.
- * The racing line stays fixed behind both, then scrolls away with them.
+ *      fades as you scroll. Letters swap typefaces under the cursor/finger.
+ *   2. Statement room: the section holds still (sticky) while the headline
+ *      comes into focus word by word, so a fast scroll can't skip it.
+ * The light trails stay fixed behind both, then scroll away with them.
  */
 export default function Hero() {
   const wrapper = useRef<HTMLDivElement>(null);
   const nameSection = useRef<HTMLElement>(null);
   const nameBlock = useRef<HTMLDivElement>(null);
-  const nameHeading = useRef<HTMLHeadingElement>(null);
+  const nameHeading = useRef<HTMLElement>(null);
   const bottomRow = useRef<HTMLDivElement>(null);
   const statementSection = useRef<HTMLElement>(null);
   const statement = useRef<HTMLHeadingElement>(null);
@@ -52,7 +55,6 @@ export default function Hero() {
     const words = statement.current;
     if (!name || !words) return;
 
-    let nameSplit: SplitText | null = null;
     let cancelled = false;
     const ctx = gsap.context(() => {}, wrapper);
 
@@ -60,17 +62,17 @@ export default function Hero() {
       if (cancelled) return;
 
       ctx.add(() => {
-        // 1. Name: each word rises out of its own mask.
-        nameSplit = SplitText.create(name, {
-          type: "words",
-          mask: "words",
-          wordsClass: "hero-word",
-        });
+        const masks = name.querySelectorAll("[data-name-mask]");
 
+        // 1. Name: each word rises out of its own mask, then the masks open
+        //    so swapped glyphs can overhang freely.
         gsap
-          .timeline({ delay: 0.45, onComplete: () => nameSplit?.revert() })
+          .timeline({
+            delay: 0.45,
+            onComplete: () => masks.forEach((m) => m.setAttribute("data-open", "")),
+          })
           .set(name, { autoAlpha: 1 })
-          .from(nameSplit.words, {
+          .from(name.querySelectorAll("[data-name-word]"), {
             yPercent: 115,
             duration: 0.9,
             ease: "power4.out",
@@ -114,40 +116,26 @@ export default function Hero() {
           },
         });
 
-        // The line steps back so the statement owns the screen.
+        // The light steps back so the statement owns the screen.
         gsap.to(sceneDim.current, {
           opacity: 0.3,
           ease: "none",
           scrollTrigger: {
             trigger: statementSection.current,
             start: "top bottom",
-            end: "center center",
+            end: "top top",
             scrub: true,
           },
         });
 
-        // 3. Statement: words come into focus one after another, scrubbed.
-        SplitText.create(words, {
-          type: "words",
-          autoSplit: true,
-          onSplit: (self) =>
-            gsap.fromTo(
-              self.words,
-              { opacity: 0.08, filter: "blur(12px)", yPercent: 18 },
-              {
-                opacity: 1,
-                filter: "blur(0px)",
-                yPercent: 0,
-                ease: "power2.out",
-                stagger: 0.12,
-                scrollTrigger: {
-                  trigger: statementSection.current,
-                  start: "top 72%",
-                  end: "center 52%",
-                  scrub: 0.8,
-                },
-              },
-            ),
+        // 3. Statement room: words focus in across ~1.5 screens of scroll
+        //    while the text is held in place, then a short hold before it
+        //    releases. The 1.4s scrub lag is the "resistance".
+        scrubWords(words, {
+          trigger: statementSection.current!,
+          start: "top 55%",
+          end: "bottom 150%",
+          scrub: 1.4,
         });
 
         ScrollTrigger.refresh();
@@ -156,12 +144,10 @@ export default function Hero() {
 
     return () => {
       cancelled = true;
-      nameSplit?.revert();
       ctx.revert();
     };
   }, [reduced]);
 
-  const { first, middle, last } = site.name;
   const { before, accent, after } = site.statement;
 
   return (
@@ -200,17 +186,17 @@ export default function Hero() {
           ref={nameBlock}
           className="shell flex flex-1 flex-col justify-end pb-8 md:pb-12"
         >
-          <h1
+          <NameGlyphs
             ref={nameHeading}
-            data-hero-headline
+            wave
+            rootProps={{ "data-hero-headline": true }}
             className="text-[27vw] leading-[0.86] font-normal tracking-[-0.04em] md:text-[clamp(4rem,10.2vw,9.4rem)] md:leading-[0.9] md:whitespace-nowrap"
-          >
-            <span className="block md:inline">{first}</span>{" "}
-            <em className="block pl-[0.55em] font-serif text-[1.08em] leading-[0.8] tracking-[-0.01em] md:inline md:pl-0 md:leading-none">
-              {middle}
-            </em>{" "}
-            <span className="block text-right md:inline md:text-left">{last}</span>
-          </h1>
+            wordClassNames={[
+              "block md:inline-block",
+              "block ml-[0.55em] leading-[0.8] md:inline-block md:ml-0 md:leading-none",
+              "block text-right md:inline-block md:text-left",
+            ]}
+          />
         </div>
 
         {/* Mobile: role + clock stacked. Desktop: role left, clock right. */}
@@ -227,21 +213,23 @@ export default function Hero() {
         </div>
       </section>
 
-      {/* Beat 2: statement */}
+      {/* Beat 2: statement room. Tall section, sticky stage inside. */}
       <section
         ref={statementSection}
         aria-label="About"
-        className="relative flex min-h-svh items-center"
+        className={`relative ${reduced ? "h-svh" : "h-[260svh]"}`}
       >
-        <div className="shell">
-          <h2
-            ref={statement}
-            className="max-w-[7.2em] text-[clamp(2.75rem,12.5vw,6rem)] leading-[0.98] font-normal tracking-[-0.04em] md:text-[clamp(3rem,7vw,6rem)]"
-          >
-            {before}{" "}
-            <em className="font-serif text-[1.08em] tracking-[-0.01em]">{accent}</em>{" "}
-            {after}
-          </h2>
+        <div className="sticky top-0 flex h-svh items-center">
+          <div className="shell">
+            <h2
+              ref={statement}
+              className="max-w-[7.2em] text-[clamp(2.75rem,12.5vw,6rem)] leading-[0.98] font-normal tracking-[-0.04em] md:text-[clamp(3rem,7vw,6rem)]"
+            >
+              {before}{" "}
+              <em className="font-serif text-[1.08em] tracking-[-0.01em]">{accent}</em>{" "}
+              {after}
+            </h2>
+          </div>
         </div>
       </section>
     </div>

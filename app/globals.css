@@ -125,40 +125,93 @@ a.link-line:focus-visible::after {
 ------------------------------------------------------------------- */
 @media (prefers-reduced-motion: no-preference) {
   [data-hero-headline],
-  [data-reveal] {
+  [data-focus-in],
+  #top [data-reveal] {
     visibility: hidden;
   }
 }
 
-/* SplitText word masks on the name: room for the italic overhang and
-   descenders so nothing is clipped at rest, cancelled by negative margins.
-   Word masks are inline-block, so vertical margins don't collapse. */
-.hero-word-mask,
-.reveal-word-mask {
-  padding: 0.12em 0.12em 0.2em 0;
-  margin: -0.12em -0.12em -0.2em 0;
+/* ------------------------------------------------------------------
+   Name glyphs: each letter carries a second face (Geist <-> Instrument
+   Serif italic) stacked in the same grid cell. Touching a letter swaps it
+   quickly; it settles back slowly, leaving a wake behind the cursor.
+   The alternate layer has zero width so swaps never shift the layout.
+------------------------------------------------------------------- */
+.glyph {
+  display: inline-grid;
+}
+.glyph > span {
+  grid-area: 1 / 1;
+  align-self: baseline;
+}
+.glyph-a,
+.glyph-b {
+  transition:
+    opacity 0.8s var(--ease-out-soft),
+    filter 0.8s var(--ease-out-soft),
+    transform 0.8s var(--ease-out-soft);
+}
+.glyph-b {
+  width: 0;
+  display: flex;
+  justify-content: center;
+  justify-self: center;
+  white-space: pre;
+  opacity: 0;
+  filter: blur(8px);
+  transform: translateY(0.12em);
+}
+.glyph[data-alt] .glyph-a,
+.glyph[data-alt] .glyph-b {
+  transition-duration: 0.28s;
+}
+.glyph[data-alt] .glyph-a {
+  opacity: 0;
+  filter: blur(8px);
+  transform: translateY(-0.1em);
+}
+.glyph[data-alt] .glyph-b {
+  opacity: 1;
+  filter: blur(0);
+  transform: none;
+}
+
+/* Word masks for the name's load reveal. Padding gives italic overhang and
+   swapped glyphs room, cancelled by negative margins. Opened after reveal. */
+/* In the components layer so per-word utilities (block, ml-…, text-right)
+   can override display/margins for the phone poster layout. */
+@layer components {
+  .name-mask {
+    display: inline-block;
+    overflow: clip;
+    padding: 0.12em 0.14em 0.2em 0;
+    margin: -0.12em -0.14em -0.2em 0;
+  }
+  .name-mask[data-open] {
+    overflow: visible;
+  }
 }
 
 /* ------------------------------------------------------------------
    Work list
 ------------------------------------------------------------------- */
 
-/* Phone: index | name | arrow, then stack and year tucked under.
-   Desktop: one line, index | name | stack | year | arrow. */
+/* Phone: name | arrow, then stack and year tucked under.
+   Desktop: one line, name | stack | year | arrow. */
 .row-grid {
   display: grid;
-  grid-template-columns: 2.25rem minmax(0, 1fr) auto;
+  grid-template-columns: minmax(0, 1fr) auto;
   grid-template-areas:
-    "idx name arrow"
-    ".   stack year";
+    "name  arrow"
+    "stack year";
   column-gap: 1rem;
-  row-gap: 0.75rem;
+  row-gap: 0.875rem;
   align-items: baseline;
 }
 @media (min-width: 768px) {
   .row-grid {
-    grid-template-columns: 4rem minmax(0, 1fr) minmax(0, 15rem) 3.5rem 1.5rem;
-    grid-template-areas: "idx name stack year arrow";
+    grid-template-columns: minmax(0, 1fr) minmax(0, 15rem) 3.5rem 1.5rem;
+    grid-template-areas: "name stack year arrow";
     column-gap: 2rem;
   }
 }

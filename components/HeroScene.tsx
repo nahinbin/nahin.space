@@ -69,7 +69,7 @@ function Trails({ reduced, mobile }: { reduced: boolean; mobile: boolean }) {
   const clock = useRef({ elapsed: 0 });
 
   const geometry = useMemo(
-    () => buildLanes(mobile ? 30 : 64, mobile ? 110 : 160),
+    () => buildLanes(mobile ? 42 : 64, mobile ? 110 : 160),
     [mobile],
   );
   const material = useMemo(() => createTrailMaterial(reduced), [reduced]);
@@ -108,7 +108,7 @@ function Trails({ reduced, mobile }: { reduced: boolean; mobile: boolean }) {
 
   // Framing: lanes run edge to edge. Desktop band sits in the upper-middle;
   // on phones it's rotated steeper and lifted into the top half.
-  const scale = mobile ? viewport.width / 7.5 : viewport.width / 13;
+  const scale = mobile ? viewport.width / 6 : viewport.width / 13;
   const position: [number, number, number] = mobile
     ? [0, viewport.height * 0.21, 0]
     : [0, viewport.height * 0.1, 0];

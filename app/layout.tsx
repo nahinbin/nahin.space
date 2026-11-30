@@ -47,7 +47,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
     >
       <body className="min-h-svh">
         <noscript>
-          <style>{`[data-hero-headline],[data-reveal]{visibility:visible!important}`}</style>
+          <style>{`[data-hero-headline],[data-focus-in],[data-reveal]{visibility:visible!important}`}</style>
         </noscript>
         <SmoothScroll />
         {children}
