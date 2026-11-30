@@ -1,0 +1,176 @@
+@import "tailwindcss";
+
+/* ------------------------------------------------------------------
+   Design tokens
+   Tailwind v4 reads these from @theme. Each one becomes a utility
+   (bg-bg, text-muted, text-accent, font-serif...) AND a CSS variable
+   (var(--color-accent)), so there's one source of truth.
+------------------------------------------------------------------- */
+@theme {
+  --color-bg: #0a0b10;
+  --color-surface: #11131a;
+  --color-text: #eae6df;
+  --color-muted: #8b8d98;
+  --color-accent: #c8213b;
+  --color-depth: #2a0b14; /* burgundy: reserved for the 3D line's glow */
+  --color-line: rgb(234 230 223 / 0.08); /* hairline dividers */
+
+  --font-sans: var(--font-geist), ui-sans-serif, system-ui, sans-serif;
+  --font-serif: var(--font-instrument-serif), ui-serif, Georgia, serif;
+  --font-mono: var(--font-jetbrains-mono), ui-monospace, monospace;
+
+  /* Ease-out only. Nothing bouncy. */
+  --ease-out-soft: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
+
+  --container-site: 1200px;
+}
+
+/* Shared page shell: ~1200px content, generous fluid gutters (20px at 375). */
+@utility shell {
+  width: 100%;
+  max-width: var(--container-site);
+  margin-inline: auto;
+  padding-inline: clamp(1.25rem, 5vw, 3rem);
+}
+
+/* Small mono labels: the only place JetBrains Mono shows up. */
+@utility label {
+  font-family: var(--font-mono);
+  font-size: 0.6875rem;
+  line-height: 1.4;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+/* ------------------------------------------------------------------
+   Base
+------------------------------------------------------------------- */
+@layer base {
+  html {
+    color-scheme: dark;
+    background-color: var(--color-bg);
+    -webkit-text-size-adjust: 100%;
+    text-rendering: optimizeLegibility;
+  }
+
+  /* Flat background, set once on <html>. */
+  body {
+    color: var(--color-text);
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    overflow-x: clip;
+  }
+
+  ::selection {
+    background-color: var(--color-accent);
+    color: var(--color-text);
+  }
+
+  :focus-visible {
+    outline: 1px solid var(--color-accent);
+    outline-offset: 4px;
+    border-radius: 2px;
+  }
+
+  a {
+    text-decoration: none;
+    color: inherit;
+  }
+}
+
+/* ------------------------------------------------------------------
+   Film grain (fixed, non-interactive)
+------------------------------------------------------------------- */
+.grain {
+  opacity: 0.05;
+  background-size: 180px 180px;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+
+/* ------------------------------------------------------------------
+   Links & small UI
+------------------------------------------------------------------- */
+
+/* Hairline underline that draws in from the left, leaves to the right. */
+.link-line {
+  position: relative;
+  display: inline-block;
+}
+.link-line::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -0.2em;
+  height: 1px;
+  background: currentColor;
+  transform: scaleX(0);
+  transform-origin: right;
+  transition: transform 0.7s var(--ease-out-soft);
+}
+a:hover .link-line::after,
+a.link-line:hover::after,
+a:focus-visible .link-line::after,
+a.link-line:focus-visible::after {
+  transform: scaleX(1);
+  transform-origin: left;
+}
+
+/* Scroll cue: a hairline with a short segment drifting down. No words. */
+.scroll-cue {
+  position: relative;
+  width: 1px;
+  height: 3.5rem;
+  overflow: hidden;
+  background: var(--color-line);
+}
+.scroll-cue::after {
+  content: "";
+  position: absolute;
+  inset-inline: 0;
+  top: 0;
+  height: 40%;
+  background: var(--color-text);
+  animation: scroll-cue 2.4s var(--ease-out-soft) infinite;
+}
+@keyframes scroll-cue {
+  0% { transform: translateY(-100%); }
+  70%, 100% { transform: translateY(260%); }
+}
+
+/* ------------------------------------------------------------------
+   Hero reveal
+   Hidden before hydration only when motion is allowed, so reduced-motion
+   and no-JS visitors always see content immediately.
+------------------------------------------------------------------- */
+@media (prefers-reduced-motion: no-preference) {
+  [data-hero-headline],
+  [data-reveal] {
+    visibility: hidden;
+  }
+}
+
+/* SplitText word masks on the name: room for the italic overhang and
+   descenders so nothing is clipped at rest, cancelled by negative margins.
+   Word masks are inline-block, so vertical margins don't collapse. */
+.hero-word-mask {
+  padding: 0.12em 0.12em 0.2em 0;
+  margin: -0.12em -0.12em -0.2em 0;
+}
+
+/* ------------------------------------------------------------------
+   Reduced motion: kill transitions/animations globally as a safety net.
+   JS-driven motion (GSAP, Lenis, R3F) checks the same query itself.
+------------------------------------------------------------------- */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
