@@ -2,14 +2,21 @@
 
 import dynamic from "next/dynamic";
 import { useEffect, useRef, useState } from "react";
-import { gsap, ScrollTrigger } from "@/lib/gsap";
+import { gsap, ScrollTrigger, SplitText } from "@/lib/gsap";
 import { REDUCED_MOTION_QUERY } from "@/lib/motion";
-import { scrubWords } from "@/lib/reveal";
 import { useMediaQuery } from "@/lib/useMediaQuery";
 import { site } from "@/data/site";
 import Nav from "./Nav";
-import Clock from "./Clock";
 import NameGlyphs from "./NameGlyphs";
+
+// Statement room tuning (vh = % of viewport height).
+// First phrase plays as the room arrives (its top at 20% of the viewport),
+// each next phrase one STEP_VH of scroll later, then TAIL_VH before release.
+const STEPS: readonly number[] = site.statement.steps;
+const FIRST_STEP_AT = 20;
+const STEP_VH = 32;
+const TAIL_VH = 22;
+const ROOM_PIN_VH = (STEPS.length - 1) * STEP_VH - FIRST_STEP_AT + TAIL_VH;
 
 // WebGL is client-only and not needed for first paint.
 const HeroScene = dynamic(() => import("./HeroScene"), { ssr: false });
@@ -19,7 +26,7 @@ const HeroScene = dynamic(() => import("./HeroScene"), { ssr: false });
  *   1. Name screen: "Nahin Bin Monir" rises in on load, then drifts up and
  *      fades as you scroll. Letters swap typefaces under the cursor/finger.
  *   2. Statement room: the section holds still (sticky) while the headline
- *      comes into focus word by word, so a fast scroll can't skip it.
+ *      steps into focus phrase by phrase, one scroll step at a time.
  * The light trails stay fixed behind both, then scroll away with them.
  */
 export default function Hero() {
@@ -128,14 +135,30 @@ export default function Hero() {
           },
         });
 
-        // 3. Statement room: words focus in across ~1.5 screens of scroll
-        //    while the text is held in place, then a short hold before it
-        //    releases. The 1.4s scrub lag is the "resistance".
-        scrubWords(words, {
-          trigger: statementSection.current!,
-          start: "top 55%",
-          end: "bottom 150%",
-          scrub: 1.4,
+        // 3. Statement room, stepped like pages: each scroll step past a
+        //    threshold plays the next phrase into focus on its own clock
+        //    (instant response, no scrub lag). Upcoming words wait as faint
+        //    ghosts; scrolling back reverses. The room releases right after
+        //    the last phrase lands.
+        const split = SplitText.create(words, { type: "words" });
+        gsap.set(split.words, { opacity: 0.08, filter: "blur(12px)", yPercent: 18 });
+        let from = 0;
+        STEPS.forEach((count, i) => {
+          const group = split.words.slice(from, from + count);
+          from += count;
+          gsap.to(group, {
+            opacity: 1,
+            filter: "blur(0px)",
+            yPercent: 0,
+            duration: 0.7,
+            ease: "power3.out",
+            stagger: 0.07,
+            scrollTrigger: {
+              trigger: statementSection.current,
+              start: `top ${FIRST_STEP_AT - i * STEP_VH}%`,
+              toggleActions: "play none none reverse",
+            },
+          });
         });
 
         ScrollTrigger.refresh();
@@ -199,17 +222,10 @@ export default function Hero() {
           />
         </div>
 
-        {/* Mobile: role + clock stacked. Desktop: role left, clock right. */}
-        <div
-          ref={bottomRow}
-          className="shell flex flex-col gap-4 pb-6 md:flex-row md:items-end md:justify-between md:pb-8"
-        >
+        <div ref={bottomRow} className="shell pb-6 md:pb-8">
           <p data-reveal className="text-[0.9375rem] leading-snug text-muted">
             {site.role}
           </p>
-          <div data-reveal>
-            <Clock />
-          </div>
         </div>
       </section>
 
@@ -217,7 +233,8 @@ export default function Hero() {
       <section
         ref={statementSection}
         aria-label="About"
-        className={`relative ${reduced ? "h-svh" : "h-[260svh]"}`}
+        className="relative"
+        style={{ height: reduced ? "100svh" : `calc(100svh + ${ROOM_PIN_VH}svh)` }}
       >
         <div className="sticky top-0 flex h-svh items-center">
           <div className="shell">

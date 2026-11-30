@@ -17,6 +17,9 @@ export const site = {
     before: "I build things that",
     accent: "work",
     after: "and look good.",
+    // Scroll steps: how many words each step reveals, in order.
+    // [3, 2, 3] = "I build things" / "that work" / "and look good."
+    steps: [3, 2, 3],
   },
 
   email: "code@nahin.space", // PLACEHOLDER

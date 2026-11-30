@@ -14,11 +14,11 @@ export default function Nav({ href = "#top" }: { href?: string }) {
       <div data-reveal>
         {href.startsWith("/") ? (
           <Link href={href} aria-label={label} className={className}>
-            <Logo className="h-6 md:h-7" preload />
+            <Logo className="h-8 md:h-10" preload />
           </Link>
         ) : (
           <a href={href} aria-label={label} className={className}>
-            <Logo className="h-6 md:h-7" preload />
+            <Logo className="h-8 md:h-10" preload />
           </a>
         )}
       </div>
