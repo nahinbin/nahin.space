@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import Nav from "@/components/Nav";
 import WorkIndex from "@/components/WorkIndex";
 import Footer from "@/components/Footer";
 
@@ -11,7 +10,6 @@ export const metadata: Metadata = {
 export default function WorkPage() {
   return (
     <div id="page-top">
-      <Nav href="/" />
       <main>
         <WorkIndex />
       </main>

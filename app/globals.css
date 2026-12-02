@@ -126,6 +126,7 @@ a.link-line:focus-visible::after {
 @media (prefers-reduced-motion: no-preference) {
   [data-hero-headline],
   [data-focus-in],
+  [data-nav-logo],
   #top [data-reveal] {
     visibility: hidden;
   }
@@ -223,6 +224,103 @@ a.link-line:focus-visible::after {
 @media (hover: hover) and (pointer: fine) {
   .project-list:has(.project-row:hover) .project-row:not(:hover),
   .project-list:has(.project-row:focus-visible) .project-row:not(:focus-within) {
+    opacity: 0.28;
+  }
+}
+
+/* ------------------------------------------------------------------
+   Logo menu
+   The page holds still under the curtain. A stable gutter keeps the
+   layout from shifting when the scrollbar is taken away.
+------------------------------------------------------------------- */
+html {
+  scrollbar-gutter: stable;
+}
+html.menu-open {
+  overflow: hidden;
+}
+
+/* Word mask: the word rises out of it on open. Padding leaves room for the
+   italic face's overhang and descenders, cancelled by negative margins. */
+.menu-mask {
+  display: inline-block;
+  overflow: clip;
+  padding: 0.04em 0.16em 0.18em 0;
+  margin: -0.04em -0.16em -0.18em 0;
+  transition: translate 0.7s var(--ease-out-soft);
+}
+
+/* Two faces stacked in one cell, the same swap as the name's letters:
+   Geist <-> Instrument Serif italic, through a soft blur. */
+.menu-faces {
+  display: inline-grid;
+}
+.menu-faces > span {
+  grid-area: 1 / 1;
+  align-self: baseline;
+  transition:
+    opacity 0.5s var(--ease-out-soft),
+    filter 0.5s var(--ease-out-soft),
+    transform 0.5s var(--ease-out-soft);
+}
+.menu-face-b {
+  font-family: var(--font-serif);
+  font-style: italic;
+  font-size: 1.08em;
+  letter-spacing: -0.01em;
+  opacity: 0;
+  filter: blur(8px);
+  transform: translateY(0.12em);
+}
+
+.menu-item {
+  transition: opacity 0.6s var(--ease-out-soft);
+}
+.menu-arrow {
+  rotate: 45deg;
+  transition:
+    translate 0.7s var(--ease-out-soft),
+    color 0.5s var(--ease-out-soft);
+}
+
+/* Where you are (and what you just picked) wears the italic face. */
+.menu-item:is([data-current], [data-chosen], :has(:focus-visible)) .menu-face-a {
+  opacity: 0;
+  filter: blur(8px);
+  transform: translateY(-0.1em);
+}
+.menu-item:is([data-current], [data-chosen], :has(:focus-visible)) .menu-face-b {
+  opacity: 1;
+  filter: blur(0);
+  transform: none;
+}
+.menu-item:is([data-chosen], :has(:focus-visible)) .menu-arrow {
+  color: var(--color-accent);
+  translate: 0.25rem 0;
+}
+.menu-list[data-chosen] .menu-item:not([data-chosen]) {
+  opacity: 0.28;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .menu-item:hover .menu-face-a {
+    opacity: 0;
+    filter: blur(8px);
+    transform: translateY(-0.1em);
+  }
+  .menu-item:hover .menu-face-b {
+    opacity: 1;
+    filter: blur(0);
+    transform: none;
+  }
+  .menu-item:hover .menu-mask {
+    translate: 0.625rem 0;
+  }
+  .menu-item:hover .menu-arrow {
+    color: var(--color-accent);
+    translate: 0.25rem 0;
+  }
+  .menu-list:has(.menu-item:hover) .menu-item:not(:hover) {
     opacity: 0.28;
   }
 }

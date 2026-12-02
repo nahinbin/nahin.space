@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { Geist, Instrument_Serif, JetBrains_Mono } from "next/font/google";
 import Grain from "@/components/Grain";
+import Nav from "@/components/Nav";
 import SmoothScroll from "@/components/SmoothScroll";
 import "lenis/dist/lenis.css";
 import "./globals.css";
@@ -47,9 +48,10 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
     >
       <body className="min-h-svh">
         <noscript>
-          <style>{`[data-hero-headline],[data-focus-in],[data-reveal]{visibility:visible!important}`}</style>
+          <style>{`[data-hero-headline],[data-focus-in],[data-reveal],[data-nav-logo]{visibility:visible!important}`}</style>
         </noscript>
         <SmoothScroll />
+        <Nav />
         {children}
         <Grain />
       </body>

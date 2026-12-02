@@ -6,7 +6,6 @@ import { gsap, ScrollTrigger, SplitText } from "@/lib/gsap";
 import { REDUCED_MOTION_QUERY } from "@/lib/motion";
 import { useMediaQuery } from "@/lib/useMediaQuery";
 import { site } from "@/data/site";
-import Nav from "./Nav";
 import NameGlyphs from "./NameGlyphs";
 
 // Statement room tuning (vh = % of viewport height).
@@ -203,8 +202,6 @@ export default function Hero() {
         aria-label="Introduction"
         className="relative flex min-h-svh flex-col"
       >
-        <Nav />
-
         <div
           ref={nameBlock}
           className="shell flex flex-1 flex-col justify-end pb-8 md:pb-12"

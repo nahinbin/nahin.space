@@ -22,6 +22,14 @@ export const site = {
     steps: [3, 2, 3],
   },
 
+  // The logo menu, in order. "/#id" jumps to a section on the home page.
+  menu: [
+    { label: "Home", href: "/#top" },
+    { label: "Work", href: "/#work" },
+    { label: "Archive", href: "/work" },
+    { label: "Contact", href: "/#contact" },
+  ],
+
   email: "code@nahin.space", // PLACEHOLDER
 
   // Icon-only links in Contact. `icon` picks the drawn SVG.
