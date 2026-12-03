@@ -332,7 +332,7 @@ export default function Nav() {
                   >
                     <span className="flex items-start gap-3 md:gap-4">
                       {/* Mask: the word rises out of it on open */}
-                      <span className="menu-mask text-[clamp(2.75rem,min(15.5vw,9.5svh),4.75rem)] leading-[0.95] tracking-[-0.045em] md:text-[clamp(3.5rem,min(8.4vw,13svh),7.5rem)] md:leading-[0.92]">
+                      <span className="menu-mask text-[clamp(2.5rem,min(14vw,7.6svh),4.5rem)] leading-[0.95] tracking-[-0.045em] md:text-[clamp(3.25rem,min(7.6vw,10.5svh),6.75rem)] md:leading-[0.92]">
                         <span data-menu-word className="menu-faces">
                           <span className="menu-face-a">{item.label}</span>
                           <span className="menu-face-b" aria-hidden="true">

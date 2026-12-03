@@ -217,6 +217,25 @@ a.link-line:focus-visible::after {
   }
 }
 
+/* About "So far": phone: what, then where | when; desktop: one line. */
+.path-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-areas:
+    "what  what"
+    "where when";
+  column-gap: 1rem;
+  row-gap: 0.625rem;
+  align-items: baseline;
+}
+@media (min-width: 768px) {
+  .path-grid {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 8rem;
+    grid-template-areas: "what where when";
+    column-gap: 2rem;
+  }
+}
+
 .project-row {
   transition: opacity 0.6s var(--ease-out-soft);
 }

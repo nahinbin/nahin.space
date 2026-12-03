@@ -27,8 +27,12 @@ export const site = {
     { label: "Home", href: "/#top" },
     { label: "Work", href: "/#work" },
     { label: "Archive", href: "/work" },
+    { label: "About", href: "/about" },
     { label: "Contact", href: "/#contact" },
   ],
+
+  // Settles in under the statement once its last word lands; links to /about.
+  aboutLink: "More about me",
 
   email: "code@nahin.space", // PLACEHOLDER
 

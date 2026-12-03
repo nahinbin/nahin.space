@@ -1,12 +1,14 @@
 "use client";
 
 import dynamic from "next/dynamic";
+import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { gsap, ScrollTrigger, SplitText } from "@/lib/gsap";
 import { REDUCED_MOTION_QUERY } from "@/lib/motion";
 import { useMediaQuery } from "@/lib/useMediaQuery";
 import { site } from "@/data/site";
 import NameGlyphs from "./NameGlyphs";
+import { ArrowUpRight } from "./Icons";
 
 // Statement room tuning (vh = % of viewport height).
 // First phrase plays as the room arrives (its top at 20% of the viewport),
@@ -36,6 +38,7 @@ export default function Hero() {
   const bottomRow = useRef<HTMLDivElement>(null);
   const statementSection = useRef<HTMLElement>(null);
   const statement = useRef<HTMLHeadingElement>(null);
+  const aboutLink = useRef<HTMLAnchorElement>(null);
   const sceneDim = useRef<HTMLDivElement>(null);
 
   const reduced = useMediaQuery(REDUCED_MOTION_QUERY);
@@ -160,6 +163,24 @@ export default function Hero() {
           });
         });
 
+        // Once the last phrase has landed, the quiet way into /about.
+        gsap.fromTo(
+          aboutLink.current,
+          { autoAlpha: 0, y: 12 },
+          {
+            autoAlpha: 1,
+            y: 0,
+            duration: 0.8,
+            delay: 0.45,
+            ease: "power3.out",
+            scrollTrigger: {
+              trigger: statementSection.current,
+              start: `top ${FIRST_STEP_AT - (STEPS.length - 1) * STEP_VH}%`,
+              toggleActions: "play none none reverse",
+            },
+          },
+        );
+
         ScrollTrigger.refresh();
       });
     });
@@ -243,6 +264,20 @@ export default function Hero() {
               <em className="font-serif text-[1.08em] tracking-[-0.01em]">{accent}</em>{" "}
               {after}
             </h2>
+
+            <Link
+              ref={aboutLink}
+              href="/about"
+              data-hero-about
+              className="group mt-10 inline-flex items-center gap-4 text-muted transition-colors duration-500 hover:text-text md:mt-14"
+            >
+              <span className="link-line text-base tracking-[-0.01em] md:text-lg">
+                {site.aboutLink}
+              </span>
+              <span className="grid size-11 place-items-center rounded-full border border-line transition-colors duration-500 group-hover:border-accent/60 group-hover:text-accent">
+                <ArrowUpRight className="size-5 rotate-45 transition-transform duration-700 ease-out-soft group-hover:translate-x-0.5" />
+              </span>
+            </Link>
           </div>
         </div>
       </section>
